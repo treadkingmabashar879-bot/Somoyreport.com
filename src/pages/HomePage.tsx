@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
-import { ArrowRight, Camera, Play, ShieldAlert, TrendingUp } from 'lucide-react';
+import { ArrowRight, Camera, Play, TrendingUp } from 'lucide-react';
 import { AdSlot } from '../components/AdSlot';
 import { ArticleCard } from '../components/ArticleCard';
 import { ArticleMediaFrame } from '../components/ArticleMediaFrame';
@@ -22,7 +22,7 @@ interface HomePageProps {
 }
 
 export function HomePage({ onNavigate }: HomePageProps) {
-  const { lang, settings, categories, tags, isAdmin } = usePortal();
+  const { lang, settings, categories, tags } = usePortal();
   const t = UI_COPY[lang];
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,23 +173,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
       )}
     </div>
   );
-
-  if (settings.maintenanceMode && !isAdmin) {
-    return (
-      <main className="max-w-2xl mx-auto px-6 py-24 text-center space-y-4">
-        <SeoHead title={lang === 'bn' ? 'রক্ষণাবেক্ষণ চলছে' : 'Scheduled Maintenance'} noIndex />
-        <ShieldAlert className="w-10 h-10 mx-auto text-[#B91C1C]" />
-        <h1 className="font-editorial text-3xl font-bold text-[#0B1B36]">
-          {lang === 'bn' ? 'ওয়েবসাইট হালনাগাদ চলছে' : 'Portal Under Scheduled Maintenance'}
-        </h1>
-        <p className="text-slate-600 text-sm">
-          {lang === 'bn'
-            ? 'পাঠকদের আরও উন্নত অভিজ্ঞতা দিতে আমাদের কারিগরি দল কাজ করছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
-            : 'Our editorial infrastructure is undergoing scheduled maintenance. Please check back shortly.'}
-        </p>
-      </main>
-    );
-  }
 
   return (
     <div className="bg-white">

@@ -86,7 +86,7 @@ export function SettingsSecurityPanel({
         defaultLanguage: form.defaultLanguage || 'bn',
         timezone: form.timezone || 'Asia/Dhaka',
         dateFormat: form.dateFormat || 'DD MMM YYYY',
-        maintenanceMode: Boolean(form.maintenanceMode),
+        maintenanceMode: false,
         ga4MeasurementId: form.ga4MeasurementId || '',
         seoTitleDefault: form.seoTitleDefault || '',
         seoDescriptionDefault: form.seoDescriptionDefault || '',
@@ -632,15 +632,6 @@ export function SettingsSecurityPanel({
           />
         </div>
       </div>
-
-      <label className="flex items-center gap-2 text-xs font-semibold text-red-700">
-        <input
-          type="checkbox"
-          checked={form.maintenanceMode}
-          onChange={(e) => setForm({ ...form, maintenanceMode: e.target.checked })}
-        />
-        <span>Enable Maintenance Mode (public visitors see scheduled maintenance notice)</span>
-      </label>
 
       {isSuperAdmin && mode === 'general' && (
         <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
