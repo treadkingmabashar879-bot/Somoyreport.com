@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Newspaper } from 'lucide-react';
+import { useResolvedMediaSrc } from '../lib/mediaBlobResolver';
 import { isSafeUrl } from '../lib/sanitize';
 
 interface SafeImageProps {
@@ -10,9 +10,10 @@ interface SafeImageProps {
 }
 
 export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImageProps) {
-  const [failed, setFailed] = useState(false);
+  const safeInput = src && isSafeUrl(src) ? src : '';
+  const { resolvedSrc, exhausted, handleMediaError } = useResolvedMediaSrc(safeInput);
 
-  if (!src || !isSafeUrl(src) || failed) {
+  if (!safeInput || exhausted) {
     return (
       <div
         className={`bg-gradient-to-br from-slate-100 via-slate-200 to-slate-100 flex flex-col items-center justify-center text-slate-400 p-4 ${className}`}
@@ -31,11 +32,13 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        void handleMediaError();
+      }}
       className={className}
     />
   );

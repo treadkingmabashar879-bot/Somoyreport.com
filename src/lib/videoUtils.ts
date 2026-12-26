@@ -45,7 +45,7 @@ export function getVideoPosterThumbnail(rawUrl?: string | null): string | null {
 }
 
 export function withVideoPreviewFrame(src: string): string {
-  if (!src || src.startsWith('data:') || src.includes('#')) return src;
+  if (!src || src.startsWith('data:') || src.startsWith('blob:') || src.includes('#')) return src;
   return `${src}#t=0.1`;
 }
 

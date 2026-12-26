@@ -37,6 +37,7 @@ import {
   getCategoryName,
   UI_COPY,
 } from '../lib/i18n';
+import { hydrateMediaBlobToObjectUrl, useResolvedMediaSrc } from '../lib/mediaBlobResolver';
 import { isSafeUrl, sanitizeHtml } from '../lib/sanitize';
 import { classifyVideoSource } from '../lib/videoUtils';
 import type { Article, CommentItem } from '../types/news';
@@ -62,6 +63,7 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
   const [isArticleVideoPlaying, setIsArticleVideoPlaying] = useState(false);
   const articleVideoRef = useRef<HTMLVideoElement | null>(null);
   const articleIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const articleBodyRef = useRef<HTMLDivElement | null>(null);
 
   const handlePauseArticleVideo = useCallback(() => {
     const vid = articleVideoRef.current;
@@ -192,6 +194,50 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
   const summary = article ? getArticleSummary(article, lang) : '';
   const rawContent = article ? getArticleContent(article, lang) : '';
   const safeContent = useMemo(() => sanitizeHtml(rawContent), [rawContent]);
+
+  const articleVidSource = useMemo(
+    () => classifyVideoSource(article?.videoUrl),
+    [article?.videoUrl]
+  );
+  const articleVideoMedia = useResolvedMediaSrc(
+    articleVidSource.kind === 'native' ? articleVidSource.src : null
+  );
+  const articlePosterMedia = useResolvedMediaSrc(
+    article?.featuredImage && isSafeUrl(article.featuredImage) ? article.featuredImage : null
+  );
+
+  useEffect(() => {
+    const container = articleBodyRef.current;
+    if (!container) return;
+    const imgs = Array.from(container.querySelectorAll('img'));
+    const cleanups: (() => void)[] = [];
+
+    imgs.forEach((img) => {
+      const rawAttr = img.getAttribute('src') || '';
+      if (!rawAttr.includes('/uploads/med_')) return;
+
+      const tryHydrate = () => {
+        if (img.dataset.hydrated === '1') return;
+        img.dataset.hydrated = '1';
+        void hydrateMediaBlobToObjectUrl(rawAttr).then((blobUrl) => {
+          if (blobUrl) {
+            img.src = blobUrl;
+          }
+        });
+      };
+
+      if (img.complete && img.naturalWidth === 0) {
+        tryHydrate();
+      } else {
+        img.addEventListener('error', tryHydrate, { once: true });
+        cleanups.push(() => img.removeEventListener('error', tryHydrate));
+      }
+    });
+
+    return () => {
+      cleanups.forEach((fn) => fn());
+    };
+  }, [safeContent]);
 
   const isUntranslatedFallback =
     article &&
@@ -449,7 +495,7 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
 
             {/* Featured Media (Native Video, Embed Video, or Featured Photo) */}
             {(() => {
-              const vidSource = classifyVideoSource(article.videoUrl);
+              const vidSource = articleVidSource;
               if (vidSource.kind === 'native') {
                 return (
                   <figure className="mb-7">
@@ -459,8 +505,12 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
                     >
                       <video
                         ref={articleVideoRef}
-                        src={vidSource.src}
-                        poster={isSafeUrl(article.featuredImage) ? article.featuredImage : undefined}
+                        src={articleVideoMedia.resolvedSrc || vidSource.src}
+                        poster={
+                          isSafeUrl(article.featuredImage)
+                            ? articlePosterMedia.resolvedSrc || article.featuredImage
+                            : undefined
+                        }
                         controls
                         playsInline
                         preload="metadata"
@@ -470,6 +520,9 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
                         }}
                         onPause={() => setIsArticleVideoPlaying(false)}
                         onEnded={() => setIsArticleVideoPlaying(false)}
+                        onError={() => {
+                          void articleVideoMedia.handleMediaError();
+                        }}
                         className="w-full h-full object-contain"
                       />
                     </div>
@@ -538,6 +591,7 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
 
             {/* Sanitized Article Body */}
             <div
+              ref={articleBodyRef}
               className="article-prose max-w-none"
               dangerouslySetInnerHTML={{ __html: safeContent }}
             />

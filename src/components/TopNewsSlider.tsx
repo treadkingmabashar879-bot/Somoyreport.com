@@ -18,6 +18,7 @@ import {
   getCategoryName,
   UI_COPY,
 } from '../lib/i18n';
+import { useResolvedMediaSrc } from '../lib/mediaBlobResolver';
 import { isSafeUrl } from '../lib/sanitize';
 import { selectEditorialSlides } from '../lib/slider';
 import {
@@ -26,6 +27,62 @@ import {
   withVideoPreviewFrame,
 } from '../lib/videoUtils';
 import type { Article } from '../types/news';
+
+function HydratedSliderImage({
+  src,
+  alt,
+  loading,
+  className,
+  onExhausted,
+}: {
+  src: string;
+  alt: string;
+  loading?: 'lazy' | 'eager';
+  className: string;
+  onExhausted: () => void;
+}) {
+  const { resolvedSrc, handleMediaError } = useResolvedMediaSrc(src);
+  return (
+    <img
+      src={resolvedSrc}
+      alt={alt}
+      loading={loading}
+      referrerPolicy="no-referrer"
+      onError={() => {
+        void handleMediaError().then((recovered) => {
+          if (!recovered) onExhausted();
+        });
+      }}
+      className={className}
+    />
+  );
+}
+
+function HydratedQueueVideo({
+  src,
+  className,
+  onExhausted,
+}: {
+  src: string;
+  className: string;
+  onExhausted: () => void;
+}) {
+  const { resolvedSrc, handleMediaError } = useResolvedMediaSrc(src);
+  return (
+    <video
+      src={withVideoPreviewFrame(resolvedSrc)}
+      muted
+      playsInline
+      preload="metadata"
+      onError={() => {
+        void handleMediaError().then((recovered) => {
+          if (!recovered) onExhausted();
+        });
+      }}
+      className={className}
+    />
+  );
+}
 
 interface TopNewsSliderProps {
   articles: Article[];
@@ -97,6 +154,14 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
   const activeNativeVideoActive = Boolean(
     activeSlide && activeVideoInfo.kind === 'native' && !failedVideos[activeSlide.id]
   );
+  const activeVideoMedia = useResolvedMediaSrc(
+    activeNativeVideoActive && activeVideoInfo.kind === 'native' ? activeVideoInfo.src : null
+  );
+  const activePosterMedia = useResolvedMediaSrc(
+    activeSlide?.featuredImage && isSafeUrl(activeSlide.featuredImage)
+      ? activeSlide.featuredImage
+      : null
+  );
   const activeEmbedActive = Boolean(
     activeSlide && activeVideoInfo.kind === 'embed' && activeEmbedId === activeSlide.id
   );
@@ -116,7 +181,7 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
         });
     };
     tryPlay();
-  }, [activeSlide?.id, activeSlide?.videoUrl, activeNativeVideoActive, isMuted]);
+  }, [activeSlide?.id, activeSlide?.videoUrl, activeVideoMedia.resolvedSrc, activeNativeVideoActive, isMuted]);
 
   const handlePauseOnScrollOut = useCallback(() => {
     const vid = activeVideoRef.current;
@@ -255,8 +320,8 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
               ) : showNativeVideo ? (
                 <video
                   ref={activeVideoRef}
-                  src={videoSrcInfo.src}
-                  poster={hasImage ? slide.featuredImage : undefined}
+                  src={activeVideoMedia.resolvedSrc || videoSrcInfo.src}
+                  poster={hasImage ? activePosterMedia.resolvedSrc || slide.featuredImage : undefined}
                   muted={isMuted}
                   autoPlay
                   loop
@@ -264,20 +329,23 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
                   preload="auto"
                   onPlay={() => setIsVideoPaused(false)}
                   onPause={() => setIsVideoPaused(true)}
-                  onError={() =>
-                    setFailedVideos((prev) => ({
-                      ...prev,
-                      [slide.id]: true,
-                    }))
-                  }
+                  onError={() => {
+                    void activeVideoMedia.handleMediaError().then((recovered) => {
+                      if (!recovered) {
+                        setFailedVideos((prev) => ({
+                          ...prev,
+                          [slide.id]: true,
+                        }));
+                      }
+                    });
+                  }}
                   className="w-full h-full object-cover bg-black"
                 />
               ) : (hasImage || ytPoster) ? (
-                <img
-                  src={hasImage ? slide.featuredImage : ytPoster!}
+                <HydratedSliderImage
+                  src={(hasImage ? slide.featuredImage : ytPoster) || ''}
                   alt={slideHeadline}
-                  referrerPolicy="no-referrer"
-                  onError={() =>
+                  onExhausted={() =>
                     setFailedImages((prev) => ({
                       ...prev,
                       [slide.id]: true,
@@ -581,12 +649,11 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
 
                   <div className="relative w-16 aspect-[4/3] shrink-0 overflow-hidden rounded-sm bg-[#0B1B36]">
                     {(hasThumb || queueYtThumb) ? (
-                      <img
-                        src={hasThumb ? slide.featuredImage : queueYtThumb!}
+                      <HydratedSliderImage
+                        src={(hasThumb ? slide.featuredImage : queueYtThumb) || ''}
                         alt={slideHeadline}
                         loading="lazy"
-                        referrerPolicy="no-referrer"
-                        onError={() =>
+                        onExhausted={() =>
                           setFailedImages((prev) => ({
                             ...prev,
                             [slide.id]: true,
@@ -595,11 +662,14 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
                         className="w-full h-full object-cover"
                       />
                     ) : hasNativeVidThumb ? (
-                      <video
-                        src={withVideoPreviewFrame(vidInfo.src)}
-                        muted
-                        playsInline
-                        preload="metadata"
+                      <HydratedQueueVideo
+                        src={vidInfo.src}
+                        onExhausted={() =>
+                          setFailedVideos((prev) => ({
+                            ...prev,
+                            [slide.id]: true,
+                          }))
+                        }
                         className="w-full h-full object-cover"
                       />
                     ) : (

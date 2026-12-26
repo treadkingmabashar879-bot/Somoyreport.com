@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
 import { Check, Copy, Search, Trash2, Upload } from 'lucide-react';
+import { SafeImage } from '../../components/SafeImage';
 import { usePortal } from '../../context/PortalContext';
 import { db, handleFirestoreError, OperationType, storage } from '../../lib/firebase';
+import { hydrateMediaBlobToObjectUrl } from '../../lib/mediaBlobResolver';
 import { isSupportedImageFile, isSupportedMediaFile, uploadMediaFile } from '../../lib/mediaUpload';
 import type { MediaItem } from '../../types/news';
 
@@ -161,12 +163,25 @@ export function MediaLibraryPanel({ mediaItems, onRefresh }: MediaLibraryPanelPr
               <div key={item.id} className="border border-slate-200 rounded overflow-hidden flex flex-col">
                 <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
                   {item.type === 'video' ? (
-                    <video src={item.url} controls playsInline preload="metadata" className="w-full h-full object-cover bg-black" />
+                    <video
+                      src={item.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      onError={(e) => {
+                        const videoEl = e.currentTarget;
+                        if (videoEl.dataset.hydrated === '1') return;
+                        videoEl.dataset.hydrated = '1';
+                        void hydrateMediaBlobToObjectUrl(item.url).then((blobUrl) => {
+                          if (blobUrl) videoEl.src = blobUrl;
+                        });
+                      }}
+                      className="w-full h-full object-cover bg-black"
+                    />
                   ) : (
-                    <img
+                    <SafeImage
                       src={item.url}
                       alt={item.altText || item.fileName}
-                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   )}

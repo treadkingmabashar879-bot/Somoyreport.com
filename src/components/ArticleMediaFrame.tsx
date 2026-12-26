@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Film, Play } from 'lucide-react';
 import { useAutoPauseOutOfView } from '../hooks/useAutoPauseOutOfView';
+import { useResolvedMediaSrc } from '../lib/mediaBlobResolver';
 import { isSafeUrl } from '../lib/sanitize';
 import {
   classifyVideoSource,
@@ -56,6 +57,15 @@ export function ArticleMediaFrame({
   const ytThumb = getVideoPosterThumbnail(article.videoUrl);
   const isVideoItem = article.formatType === 'video' || vidSource.kind !== 'none';
 
+  const videoMedia = useResolvedMediaSrc(vidSource.kind === 'native' ? vidSource.src : null);
+  const posterMedia = useResolvedMediaSrc(hasImage ? article.featuredImage : null);
+
+  useEffect(() => {
+    setVideoFailed(false);
+    setNativePlaying(false);
+    setHasStartedOnce(false);
+  }, [article.id, article.videoUrl]);
+
   const handleStartNativePlayback = (e: React.MouseEvent) => {
     e.stopPropagation();
     const el = videoRef.current;
@@ -85,8 +95,12 @@ export function ArticleMediaFrame({
       >
         <video
           ref={videoRef}
-          src={hasStartedOnce || nativePlaying ? vidSource.src : withVideoPreviewFrame(vidSource.src)}
-          poster={hasImage ? article.featuredImage : undefined}
+          src={
+            hasStartedOnce || nativePlaying
+              ? videoMedia.resolvedSrc
+              : withVideoPreviewFrame(videoMedia.resolvedSrc)
+          }
+          poster={hasImage ? posterMedia.resolvedSrc : undefined}
           muted={!nativePlaying}
           controls={nativePlaying}
           playsInline
@@ -106,8 +120,12 @@ export function ArticleMediaFrame({
             }
           }}
           onError={() => {
-            setNativePlaying(false);
-            setVideoFailed(true);
+            void videoMedia.handleMediaError().then((recovered) => {
+              if (!recovered) {
+                setNativePlaying(false);
+                setVideoFailed(true);
+              }
+            });
           }}
           className="w-full h-full object-cover bg-slate-900"
         />
@@ -199,7 +217,7 @@ export function ArticleMediaFrame({
     if (canRenderVideoElement) {
       return (
         <video
-          src={withVideoPreviewFrame(vidSource.src)}
+          src={withVideoPreviewFrame(videoMedia.resolvedSrc)}
           muted
           playsInline
           preload="auto"
@@ -212,7 +230,11 @@ export function ArticleMediaFrame({
               }
             }
           }}
-          onError={() => setVideoFailed(true)}
+          onError={() => {
+            void videoMedia.handleMediaError().then((recovered) => {
+              if (!recovered) setVideoFailed(true);
+            });
+          }}
           className="w-full h-full object-cover bg-slate-900 group-hover:scale-[1.02] transition-transform duration-200"
         />
       );
