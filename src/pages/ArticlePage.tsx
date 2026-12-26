@@ -14,15 +14,13 @@ import {
 } from 'firebase/firestore';
 import {
   AlertCircle,
-  Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Printer,
-  Share2,
 } from 'lucide-react';
 import { AdSlot } from '../components/AdSlot';
 import { ArticleCard } from '../components/ArticleCard';
+import { ArticleShareBar } from '../components/ArticleShareBar';
 import { SafeImage } from '../components/SafeImage';
 import { SeoHead } from '../components/SeoHead';
 import { usePortal } from '../context/PortalContext';
@@ -59,7 +57,6 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
   const [commentBody, setCommentBody] = useState('');
   const [commentMsg, setCommentMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
   const [isArticleVideoPlaying, setIsArticleVideoPlaying] = useState(false);
   const articleVideoRef = useRef<HTMLVideoElement | null>(null);
   const articleIframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -247,16 +244,6 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
   const cat = categories.find((c) => c.slug === article?.categorySlug);
   const categoryName = cat ? getCategoryName(cat, lang) : article?.categorySlug || '';
 
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !article || !commentBody.trim()) return;
@@ -315,9 +302,6 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
       </main>
     );
   }
-
-  const shareUrl = typeof window !== 'undefined' ? encodeURIComponent(window.location.href) : '';
-  const shareTitle = encodeURIComponent(headline);
 
   const newsArticleJsonLd = {
     '@context': 'https://schema.org',
@@ -448,44 +432,17 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
               </div>
 
               {/* Action & Share Controls */}
-              <div className="flex items-center gap-2 no-print">
-                <a
-                  href={`https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700"
-                >
-                  X
-                </a>
-                <a
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700"
-                >
-                  FB
-                </a>
-                <a
-                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700 flex items-center gap-1"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>{t.share}</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700 flex items-center gap-1"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? t.linkCopied : t.copyLink}</span>
-                </button>
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                <ArticleShareBar
+                  slug={article.slug}
+                  headline={headline}
+                  summary={summary}
+                  variant="inline"
+                />
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700 flex items-center gap-1"
+                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-sm hover:bg-slate-50 text-slate-700 flex items-center gap-1"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">{t.printArticle}</span>
@@ -645,6 +602,15 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
               </div>
             )}
 
+            {/* Bottom Article Social Share Bar */}
+            <ArticleShareBar
+              slug={article.slug}
+              headline={headline}
+              summary={summary}
+              variant="full"
+              className="mt-8"
+            />
+
             <AdSlot position="article_bottom" className="my-8" />
 
             {/* Previous / Next Navigation */}
@@ -768,11 +734,11 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
                 </div>
                 <ol className="divide-y divide-slate-200">
                   {popular.map((item, i) => (
-                    <li key={item.id} className="py-3">
+                    <li key={item.id} className="py-3 flex items-start justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => onNavigate(`/article/${item.slug}`)}
-                        className="w-full text-left flex items-start gap-3 group"
+                        className="flex-1 min-w-0 text-left flex items-start gap-3 group"
                       >
                         <span className="font-editorial text-xl font-bold text-slate-300 group-hover:text-[#B91C1C] tabular-nums">
                           {i + 1}
@@ -781,6 +747,11 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
                           {getArticleHeadline(item, lang)}
                         </span>
                       </button>
+                      <ArticleShareBar
+                        slug={item.slug}
+                        headline={getArticleHeadline(item, lang)}
+                        variant="minimal"
+                      />
                     </li>
                   ))}
                 </ol>

@@ -27,6 +27,7 @@ import {
   withVideoPreviewFrame,
 } from '../lib/videoUtils';
 import type { Article } from '../types/news';
+import { ArticleShareBar } from './ArticleShareBar';
 
 function HydratedSliderImage({
   src,
@@ -468,6 +469,14 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
                 )}
               </button>
             )}
+
+            <ArticleShareBar
+              slug={activeSlide.slug}
+              headline={activeHeadline}
+              summary={activeSummary}
+              variant="minimal"
+              dark
+            />
           </div>
         </div>
 
@@ -592,7 +601,7 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
       </div>
 
       {/* Desktop Companion Slide Queue (Syncs with 4:3 Slider) */}
-      <aside className="hidden lg:flex lg:col-span-5 flex-col border border-slate-200 rounded-sm bg-white overflow-hidden">
+      <aside className="hidden lg:flex lg:col-span-5 flex-col border border-slate-200 rounded-sm bg-white overflow-visible">
         <div className="px-4 py-3 border-b border-slate-200 bg-[#F8FAFC] flex items-center justify-between">
           <h2 className="font-editorial text-base font-bold text-[#0B1B36]">
             {lang === 'bn' ? 'শীর্ষ স্লাইডার সংবাদ' : 'Featured Headlines'}
@@ -701,14 +710,22 @@ export function TopNewsSlider({ articles, onNavigate }: TopNewsSliderProps) {
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onNavigate(`/article/${slide.slug}`)}
-                  aria-label={`${lang === 'bn' ? 'সংবাদ পড়ুন:' : 'Read:'} ${slideHeadline}`}
-                  className="p-2 text-slate-400 hover:text-[#B91C1C] shrink-0 rounded transition-colors"
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <ArticleShareBar
+                    slug={slide.slug}
+                    headline={slideHeadline}
+                    summary={getArticleSummary(slide, lang)}
+                    variant="minimal"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/article/${slide.slug}`)}
+                    aria-label={`${lang === 'bn' ? 'সংবাদ পড়ুন:' : 'Read:'} ${slideHeadline}`}
+                    className="p-2 text-slate-400 hover:text-[#B91C1C] shrink-0 rounded transition-colors"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             );
           })}

@@ -14,6 +14,7 @@ import {
 } from '../lib/videoUtils';
 import type { Article } from '../types/news';
 import { ArticleMediaFrame } from './ArticleMediaFrame';
+import { ArticleShareBar } from './ArticleShareBar';
 import { SafeImage } from './SafeImage';
 
 interface ArticleCardProps {
@@ -95,6 +96,13 @@ export function ArticleCard({
             </div>
           ) : null}
         </button>
+        <ArticleShareBar
+          slug={article.slug}
+          headline={headline}
+          summary={summary}
+          variant="card"
+          className="mt-2 pt-2"
+        />
       </article>
     );
   }
@@ -125,6 +133,13 @@ export function ArticleCard({
           </h3>
           {summary && <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{summary}</p>}
         </button>
+        <ArticleShareBar
+          slug={article.slug}
+          headline={headline}
+          summary={summary}
+          variant="card"
+          className="mt-3 pt-2.5"
+        />
       </article>
     );
   }
@@ -164,19 +179,26 @@ export function ArticleCard({
         />
 
         {summary && (
-          <button type="button" onClick={openArticle} className="w-full text-left mt-auto">
+          <button type="button" onClick={openArticle} className="w-full text-left mb-1">
             <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 hover:text-[#0B1B36]">
               {summary}
             </p>
           </button>
         )}
+        <ArticleShareBar
+          slug={article.slug}
+          headline={headline}
+          summary={summary}
+          variant="card"
+          className="mt-auto"
+        />
       </article>
     );
   }
 
   return (
-    <article className="group flex flex-col">
-      <button type="button" onClick={openArticle} className="w-full text-left flex flex-col h-full">
+    <article className="group flex flex-col h-full">
+      <button type="button" onClick={openArticle} className="w-full text-left flex flex-col flex-1">
         <div className="flex items-center gap-2 text-xs text-slate-500 mb-1.5">
           <span className="font-semibold text-[#B91C1C] uppercase tracking-wide">{categoryLabel}</span>
           {relTime && (
@@ -203,9 +225,16 @@ export function ArticleCard({
         />
 
         {summary && (
-          <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 mt-auto">{summary}</p>
+          <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 mb-1">{summary}</p>
         )}
       </button>
+      <ArticleShareBar
+        slug={article.slug}
+        headline={headline}
+        summary={summary}
+        variant="card"
+        className="mt-auto"
+      />
     </article>
   );
 }

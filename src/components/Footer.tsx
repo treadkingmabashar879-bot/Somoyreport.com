@@ -2,6 +2,7 @@ import { usePortal } from '../context/PortalContext';
 import { getCategoryName } from '../lib/i18n';
 import type { LegalPageKey } from '../types/news';
 import { AdSlot } from './AdSlot';
+import { SocialFoldersCorner } from './SocialFoldersCorner';
 
 interface FooterProps {
   onNavigate: (path: string) => void;
@@ -40,6 +41,7 @@ export function Footer({ onNavigate }: FooterProps) {
             {settings.contactEmail && <div>{settings.contactEmail}</div>}
             {settings.contactPhone && <div className="tabular-nums">{settings.contactPhone}</div>}
           </div>
+          <SocialFoldersCorner variant="dark" className="pt-2" />
         </div>
 
         {/* Sections */}

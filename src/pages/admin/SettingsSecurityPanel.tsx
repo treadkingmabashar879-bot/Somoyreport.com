@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { ArrowDown, ArrowUp, BarChart3, CheckCircle2, Download, Save, Shield } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BarChart3,
+  CheckCircle2,
+  Download,
+  Facebook,
+  Linkedin,
+  Save,
+  Shield,
+  Youtube,
+} from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
 import { formatPortalDate } from '../../lib/i18n';
@@ -72,6 +83,13 @@ export function SettingsSecurityPanel({
     setSaving(true);
     setSavedNotice(null);
     try {
+      const normalizeSocialUrl = (raw?: string): string => {
+        const trimmed = (raw || '').trim().slice(0, 300);
+        if (!trimmed) return '';
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        return `https://${trimmed}`;
+      };
+
       await setDoc(doc(db, 'settings', 'portal_config'), {
         brandNameBn: form.brandNameBn.trim() || 'সময় রিপোর্ট',
         brandNameEn: form.brandNameEn.trim() || 'SOMOY REPORT',
@@ -82,7 +100,12 @@ export function SettingsSecurityPanel({
         contactEmail: form.contactEmail || '',
         contactPhone: form.contactPhone || '',
         officeAddress: form.officeAddress || '',
-        socialLinks: form.socialLinks || {},
+        socialLinks: {
+          youtube: normalizeSocialUrl(form.socialLinks?.youtube),
+          facebook: normalizeSocialUrl(form.socialLinks?.facebook),
+          linkedin: normalizeSocialUrl(form.socialLinks?.linkedin),
+          x: normalizeSocialUrl(form.socialLinks?.x),
+        },
         defaultLanguage: form.defaultLanguage || 'bn',
         timezone: form.timezone || 'Asia/Dhaka',
         dateFormat: form.dateFormat || 'DD MMM YYYY',
@@ -630,6 +653,74 @@ export function SettingsSecurityPanel({
             onChange={(e) => setForm({ ...form, timezone: e.target.value })}
             className="w-full px-3 py-2 border border-slate-300 rounded"
           />
+        </div>
+      </div>
+
+      {/* Social Media Links for Public Corner Folders */}
+      <div className="pt-4 border-t border-slate-200 space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-[#0B1B36]">
+            Social Channels (YouTube, Facebook &amp; LinkedIn)
+          </h3>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            এখানে দেওয়া লিংকগুলো পাবলিক পেইজের কোনায় ছোট ফোল্ডার আকারে দেখাবে। কোনোটি বন্ধ রাখতে চাইলে ঘরটি খালি রেখে Save দিন।
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label className="flex items-center gap-1.5 font-semibold text-slate-700 mb-1">
+              <Youtube className="w-3.5 h-3.5 text-red-600" />
+              <span>YouTube Channel Link</span>
+            </label>
+            <input
+              type="url"
+              value={form.socialLinks?.youtube || ''}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  socialLinks: { ...(form.socialLinks || {}), youtube: e.target.value },
+                })
+              }
+              placeholder="https://www.youtube.com/@somoyreport"
+              className="w-full px-3 py-2 border border-slate-300 rounded"
+            />
+          </div>
+          <div>
+            <label className="flex items-center gap-1.5 font-semibold text-slate-700 mb-1">
+              <Facebook className="w-3.5 h-3.5 text-blue-600" />
+              <span>Facebook Page Link</span>
+            </label>
+            <input
+              type="url"
+              value={form.socialLinks?.facebook || ''}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  socialLinks: { ...(form.socialLinks || {}), facebook: e.target.value },
+                })
+              }
+              placeholder="https://www.facebook.com/somoyreport"
+              className="w-full px-3 py-2 border border-slate-300 rounded"
+            />
+          </div>
+          <div>
+            <label className="flex items-center gap-1.5 font-semibold text-slate-700 mb-1">
+              <Linkedin className="w-3.5 h-3.5 text-sky-700" />
+              <span>LinkedIn Account Link</span>
+            </label>
+            <input
+              type="url"
+              value={form.socialLinks?.linkedin || ''}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  socialLinks: { ...(form.socialLinks || {}), linkedin: e.target.value },
+                })
+              }
+              placeholder="https://www.linkedin.com/company/somoyreport"
+              className="w-full px-3 py-2 border border-slate-300 rounded"
+            />
+          </div>
         </div>
       </div>
 

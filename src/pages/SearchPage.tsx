@@ -3,6 +3,7 @@ import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { Clock, Search, TrendingUp } from 'lucide-react';
 import { ArticleCard } from '../components/ArticleCard';
 import { ArticleMediaFrame } from '../components/ArticleMediaFrame';
+import { ArticleShareBar } from '../components/ArticleShareBar';
 import { SeoHead } from '../components/SeoHead';
 import { usePortal } from '../context/PortalContext';
 import { db } from '../lib/firebase';
@@ -250,37 +251,46 @@ export function SearchPage({ initialQuery, initialTag, onNavigate }: SearchPageP
           ) : (
             <>
               <div className="divide-y divide-slate-200">
-                {results.slice(0, pageSize).map((item) => (
-                  <div key={item.id} className="py-5 first:pt-0">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/article/${item.slug}`)}
-                      className="w-full text-left grid grid-cols-1 sm:grid-cols-12 gap-4 group"
-                    >
-                      <div className="sm:col-span-8 space-y-1.5">
-                        <div className="text-xs font-semibold text-[#B91C1C] uppercase">
-                          {item.categorySlug}
+                {results.slice(0, pageSize).map((item) => {
+                  const itemHeadline = getArticleHeadline(item, lang);
+                  const itemSummary = getArticleSummary(item, lang);
+                  return (
+                    <article key={item.id} className="py-5 first:pt-0 space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/article/${item.slug}`)}
+                        className="w-full text-left grid grid-cols-1 sm:grid-cols-12 gap-4 group"
+                      >
+                        <div className="sm:col-span-8 space-y-1.5">
+                          <div className="text-xs font-semibold text-[#B91C1C] uppercase">
+                            {item.categorySlug}
+                          </div>
+                          <h2 className="font-editorial text-xl font-bold text-[#0B1B36] group-hover:text-[#B91C1C]">
+                            {itemHeadline}
+                          </h2>
+                          <p className="text-sm text-slate-600 line-clamp-2">{itemSummary}</p>
+                          <div className="text-xs text-slate-500">{item.authorName}</div>
                         </div>
-                        <h2 className="font-editorial text-xl font-bold text-[#0B1B36] group-hover:text-[#B91C1C]">
-                          {getArticleHeadline(item, lang)}
-                        </h2>
-                        <p className="text-sm text-slate-600 line-clamp-2">
-                          {getArticleSummary(item, lang)}
-                        </p>
-                        <div className="text-xs text-slate-500">{item.authorName}</div>
-                      </div>
-                      {(item.featuredImage || item.videoUrl) && (
-                        <div className="sm:col-span-4">
-                          <ArticleMediaFrame
-                            article={item}
-                            headline={getArticleHeadline(item, lang)}
-                            categoryLabel={item.categorySlug}
-                          />
-                        </div>
-                      )}
-                    </button>
-                  </div>
-                ))}
+                        {(item.featuredImage || item.videoUrl) && (
+                          <div className="sm:col-span-4">
+                            <ArticleMediaFrame
+                              article={item}
+                              headline={itemHeadline}
+                              categoryLabel={item.categorySlug}
+                            />
+                          </div>
+                        )}
+                      </button>
+                      <ArticleShareBar
+                        slug={item.slug}
+                        headline={itemHeadline}
+                        summary={itemSummary}
+                        variant="card"
+                        className="mt-1 pt-2"
+                      />
+                    </article>
+                  );
+                })}
               </div>
 
               {pageSize < results.length && (

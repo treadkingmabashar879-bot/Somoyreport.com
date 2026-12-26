@@ -4,6 +4,7 @@ import { ArrowRight, Camera, Play, TrendingUp } from 'lucide-react';
 import { AdSlot } from '../components/AdSlot';
 import { ArticleCard } from '../components/ArticleCard';
 import { ArticleMediaFrame } from '../components/ArticleMediaFrame';
+import { ArticleShareBar } from '../components/ArticleShareBar';
 import { BreakingTicker } from '../components/BreakingTicker';
 import { EditorialFeedShowcase } from '../components/EditorialFeedShowcase';
 import { NewsletterBox } from '../components/NewsletterBox';
@@ -296,11 +297,19 @@ export function HomePage({ onNavigate }: HomePageProps) {
                           onClick={() => onNavigate(`/article/${heroArticle.slug}`)}
                           className="w-full text-left"
                         >
-                          <p className="text-base text-slate-600 leading-relaxed mb-4 hover:text-[#0B1B36]">
+                          <p className="text-base text-slate-600 leading-relaxed mb-3 hover:text-[#0B1B36]">
                             {heroSummary}
                           </p>
                         </button>
                       )}
+
+                      <ArticleShareBar
+                        slug={heroArticle.slug}
+                        headline={heroHeadline}
+                        summary={heroSummary}
+                        variant="card"
+                        className="mb-4 mt-1"
+                      />
 
                       {/* Al Jazeera-inspired quick live updates / sub-bullets */}
                       <div className="pt-3 border-t border-slate-100 space-y-2">
@@ -339,11 +348,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       </div>
                       <ol className="divide-y divide-slate-200">
                         {mostReadArticles.slice(0, 5).map((item, index) => (
-                          <li key={item.id} className="py-3 first:pt-1">
+                          <li key={item.id} className="py-3 first:pt-1 flex items-start justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => onNavigate(`/article/${item.slug}`)}
-                              className="w-full text-left flex items-start gap-3 group"
+                              className="flex-1 min-w-0 text-left flex items-start gap-3 group"
                             >
                               <span className="font-editorial text-xl font-bold text-slate-300 group-hover:text-[#B91C1C] tabular-nums leading-none mt-0.5">
                                 {index + 1}
@@ -357,6 +366,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
                                 </div>
                               </div>
                             </button>
+                            <ArticleShareBar
+                              slug={item.slug}
+                              headline={getArticleHeadline(item, lang)}
+                              variant="minimal"
+                            />
                           </li>
                         ))}
                       </ol>
@@ -581,12 +595,20 @@ export function HomePage({ onNavigate }: HomePageProps) {
                             className="mb-2.5"
                           />
                           {videoSummary && (
-                            <button type="button" onClick={openVideoStory} className="w-full text-left mt-auto">
+                            <button type="button" onClick={openVideoStory} className="w-full text-left mb-1">
                               <p className="text-xs text-slate-300 leading-relaxed line-clamp-2 hover:text-white">
                                 {videoSummary}
                               </p>
                             </button>
                           )}
+                          <ArticleShareBar
+                            slug={item.slug}
+                            headline={getArticleHeadline(item, lang)}
+                            summary={videoSummary}
+                            variant="card"
+                            dark
+                            className="mt-auto"
+                          />
                         </article>
                       );
                     })}
@@ -611,33 +633,42 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {items.map((item) => {
                       const gallerySummary = getArticleSummary(item, lang);
+                      const galleryHeadline = getArticleHeadline(item, lang);
                       return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => onNavigate(`/article/${item.slug}`)}
-                          className="group text-left flex flex-col"
-                        >
-                          <h3 className="font-editorial text-base font-semibold text-[#0B1B36] group-hover:text-[#B91C1C] leading-snug mb-2.5">
-                            {getArticleHeadline(item, lang)}
-                          </h3>
-                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-slate-100 mb-2.5">
-                            <SafeImage
-                              src={item.featuredImage}
-                              alt={getArticleHeadline(item, lang)}
-                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                            />
-                            <div className="absolute bottom-2.5 right-2.5 px-2 py-1 bg-black/75 text-white text-xs rounded-sm flex items-center gap-1">
-                              <Camera className="w-3.5 h-3.5" />
-                              <span>{item.galleryImages?.length || 1}</span>
+                        <article key={item.id} className="group flex flex-col h-full">
+                          <button
+                            type="button"
+                            onClick={() => onNavigate(`/article/${item.slug}`)}
+                            className="w-full text-left flex flex-col flex-1"
+                          >
+                            <h3 className="font-editorial text-base font-semibold text-[#0B1B36] group-hover:text-[#B91C1C] leading-snug mb-2.5">
+                              {galleryHeadline}
+                            </h3>
+                            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-slate-100 mb-2.5">
+                              <SafeImage
+                                src={item.featuredImage}
+                                alt={galleryHeadline}
+                                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                              />
+                              <div className="absolute bottom-2.5 right-2.5 px-2 py-1 bg-black/75 text-white text-xs rounded-sm flex items-center gap-1">
+                                <Camera className="w-3.5 h-3.5" />
+                                <span>{item.galleryImages?.length || 1}</span>
+                              </div>
                             </div>
-                          </div>
-                          {gallerySummary && (
-                            <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-                              {gallerySummary}
-                            </p>
-                          )}
-                        </button>
+                            {gallerySummary && (
+                              <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mb-1">
+                                {gallerySummary}
+                              </p>
+                            )}
+                          </button>
+                          <ArticleShareBar
+                            slug={item.slug}
+                            headline={galleryHeadline}
+                            summary={gallerySummary}
+                            variant="card"
+                            className="mt-auto"
+                          />
+                        </article>
                       );
                     })}
                   </div>
@@ -652,24 +683,31 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     {renderSectionHeader(t.mustRead)}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
                       {mostReadArticles.map((item, idx) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => onNavigate(`/article/${item.slug}`)}
-                          className="text-left py-3 border-b border-slate-200 flex items-start gap-3 group"
-                        >
-                          <span className="font-editorial text-2xl font-bold text-slate-300 group-hover:text-[#B91C1C] tabular-nums leading-none">
-                            {idx + 1}
-                          </span>
-                          <div>
-                            <h3 className="font-semibold text-sm text-[#0B1B36] group-hover:text-[#B91C1C] leading-snug">
-                              {getArticleHeadline(item, lang)}
-                            </h3>
-                            <span className="text-xs text-slate-500 tabular-nums">
-                              {item.viewsCount || 0} {lang === 'bn' ? 'বার পঠিত' : 'reads'}
+                        <div key={item.id} className="py-3 border-b border-slate-200 flex flex-col justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onNavigate(`/article/${item.slug}`)}
+                            className="w-full text-left flex items-start gap-3 group"
+                          >
+                            <span className="font-editorial text-2xl font-bold text-slate-300 group-hover:text-[#B91C1C] tabular-nums leading-none">
+                              {idx + 1}
                             </span>
-                          </div>
-                        </button>
+                            <div>
+                              <h3 className="font-semibold text-sm text-[#0B1B36] group-hover:text-[#B91C1C] leading-snug">
+                                {getArticleHeadline(item, lang)}
+                              </h3>
+                              <span className="text-xs text-slate-500 tabular-nums">
+                                {item.viewsCount || 0} {lang === 'bn' ? 'বার পঠিত' : 'reads'}
+                              </span>
+                            </div>
+                          </button>
+                          <ArticleShareBar
+                            slug={item.slug}
+                            headline={getArticleHeadline(item, lang)}
+                            variant="card"
+                            className="mt-1 pt-2"
+                          />
+                        </div>
                       ))}
                     </div>
                   </div>

@@ -10,6 +10,7 @@ import {
 } from '../lib/i18n';
 import type { Article } from '../types/news';
 import { ArticleMediaFrame } from './ArticleMediaFrame';
+import { ArticleShareBar } from './ArticleShareBar';
 
 interface EditorialFeedShowcaseProps {
   articles: Article[];
@@ -202,6 +203,14 @@ export function EditorialFeedShowcase({
                         </div>
                       </button>
                     )}
+
+                    <ArticleShareBar
+                      slug={item.slug}
+                      headline={headline}
+                      summary={summary}
+                      variant="card"
+                      className="mt-2 pt-2"
+                    />
                   </article>
                 );
               })}
@@ -251,12 +260,20 @@ export function EditorialFeedShowcase({
                     />
 
                     {summary && (
-                      <button type="button" onClick={openStory} className="w-full text-left mt-auto group">
+                      <button type="button" onClick={openStory} className="w-full text-left mb-1 group">
                         <p className="text-sm text-slate-600 leading-relaxed line-clamp-2 group-hover:text-[#0B1B36]">
                           {summary}
                         </p>
                       </button>
                     )}
+
+                    <ArticleShareBar
+                      slug={item.slug}
+                      headline={headline}
+                      summary={summary}
+                      variant="card"
+                      className="mt-auto"
+                    />
                   </article>
                 );
               })}
@@ -267,38 +284,48 @@ export function EditorialFeedShowcase({
           {spotlightLead && (
             <div className="bg-[#F7F8FA] border border-slate-200 rounded-sm p-5 sm:p-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(`/article/${spotlightLead.slug}`)}
-                  className="lg:col-span-6 w-full text-left group space-y-2.5"
-                >
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span className="font-semibold text-[#B91C1C] uppercase tracking-wide">
-                      {getCatLabel(spotlightLead.categorySlug)}
+                <div className="lg:col-span-6 space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/article/${spotlightLead.slug}`)}
+                    className="w-full text-left group space-y-2.5"
+                  >
+                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                      <span className="font-semibold text-[#B91C1C] uppercase tracking-wide">
+                        {getCatLabel(spotlightLead.categorySlug)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{lang === 'bn' ? 'বিশেষ প্রতিবেদন' : 'Special Feature'}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {formatRelativeTime(spotlightLead.publishedAt || spotlightLead.createdAt, lang)}
+                      </span>
+                    </div>
+
+                    <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0B1B36] group-hover:text-[#B91C1C] transition-colors leading-snug">
+                      {getArticleHeadline(spotlightLead, lang)}
+                    </h3>
+
+                    {getArticleSummary(spotlightLead, lang) && (
+                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                        {getArticleSummary(spotlightLead, lang)}
+                      </p>
+                    )}
+
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1B36] group-hover:text-[#B91C1C] pt-1">
+                      <span>{t.readMore}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{lang === 'bn' ? 'বিশেষ প্রতিবেদন' : 'Special Feature'}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {formatRelativeTime(spotlightLead.publishedAt || spotlightLead.createdAt, lang)}
-                    </span>
-                  </div>
+                  </button>
 
-                  <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0B1B36] group-hover:text-[#B91C1C] transition-colors leading-snug">
-                    {getArticleHeadline(spotlightLead, lang)}
-                  </h3>
-
-                  {getArticleSummary(spotlightLead, lang) && (
-                    <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                      {getArticleSummary(spotlightLead, lang)}
-                    </p>
-                  )}
-
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1B36] group-hover:text-[#B91C1C] pt-1">
-                    <span>{t.readMore}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </button>
+                  <ArticleShareBar
+                    slug={spotlightLead.slug}
+                    headline={getArticleHeadline(spotlightLead, lang)}
+                    summary={getArticleSummary(spotlightLead, lang)}
+                    variant="card"
+                    className="border-slate-200/80"
+                  />
+                </div>
 
                 <div className="lg:col-span-6">
                   <ArticleMediaFrame
@@ -352,12 +379,20 @@ export function EditorialFeedShowcase({
                     />
 
                     {summary && (
-                      <button type="button" onClick={openStory} className="w-full text-left mt-auto">
+                      <button type="button" onClick={openStory} className="w-full text-left mb-1">
                         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2 group-hover:text-[#0B1B36]">
                           {summary}
                         </p>
                       </button>
                     )}
+
+                    <ArticleShareBar
+                      slug={item.slug}
+                      headline={headline}
+                      summary={summary}
+                      variant="card"
+                      className="mt-auto"
+                    />
                   </article>
                 );
               })}
@@ -375,37 +410,47 @@ export function EditorialFeedShowcase({
                 const openStory = () => onNavigate(`/article/${item.slug}`);
 
                 return (
-                  <article key={item.id} className="py-4 flex items-start justify-between gap-4 sm:gap-6">
-                    <button type="button" onClick={openStory} className="flex-1 min-w-0 text-left group space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                        <span className="font-semibold text-[#B91C1C]">{catLabel}</span>
-                        {relTime && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">{relTime}</span>
-                          </>
+                  <article key={item.id} className="py-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-4 sm:gap-6">
+                      <button type="button" onClick={openStory} className="flex-1 min-w-0 text-left group space-y-1.5">
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                          <span className="font-semibold text-[#B91C1C]">{catLabel}</span>
+                          {relTime && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">{relTime}</span>
+                            </>
+                          )}
+                        </div>
+                        <h3 className="font-editorial text-base sm:text-lg font-bold text-[#0B1B36] group-hover:text-[#B91C1C] transition-colors leading-snug">
+                          {headline}
+                        </h3>
+                        {summary && (
+                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
+                            {summary}
+                          </p>
                         )}
-                      </div>
-                      <h3 className="font-editorial text-base sm:text-lg font-bold text-[#0B1B36] group-hover:text-[#B91C1C] transition-colors leading-snug">
-                        {headline}
-                      </h3>
-                      {summary && (
-                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
-                          {summary}
-                        </p>
-                      )}
-                    </button>
+                      </button>
 
-                    <div className="w-28 sm:w-40 shrink-0">
-                      <ArticleMediaFrame
-                        article={item}
-                        headline={headline}
-                        categoryLabel={catLabel}
-                        aspectClass="aspect-[16/10]"
-                        inlinePlayable
-                        onFallbackClick={openStory}
-                      />
+                      <div className="w-28 sm:w-40 shrink-0">
+                        <ArticleMediaFrame
+                          article={item}
+                          headline={headline}
+                          categoryLabel={catLabel}
+                          aspectClass="aspect-[16/10]"
+                          inlinePlayable
+                          onFallbackClick={openStory}
+                        />
+                      </div>
                     </div>
+
+                    <ArticleShareBar
+                      slug={item.slug}
+                      headline={headline}
+                      summary={summary}
+                      variant="card"
+                      className="mt-1 pt-2"
+                    />
                   </article>
                 );
               })}

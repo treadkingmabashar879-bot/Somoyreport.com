@@ -22,6 +22,7 @@ import type { Category } from '../types/news';
 import { AdSlot } from './AdSlot';
 import { AnimatedMastheadLogo } from './AnimatedMastheadLogo';
 import { PWAInstallButton } from './PWAInstallControl';
+import { SocialFoldersCorner } from './SocialFoldersCorner';
 
 interface HeaderProps {
   currentPath: string;
@@ -317,6 +318,11 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
       {/* Main Brand Masthead (Centered Animated Logo) */}
       <div className="max-w-[1320px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 bg-white overflow-x-clip">
         <div className="relative flex items-center justify-center min-h-[82px] sm:min-h-[106px] md:min-h-[124px]">
+          {/* Social Channel Folders (Desktop Left Corner) */}
+          <div className="hidden md:flex items-center shrink-0 absolute left-0 top-1/2 -translate-y-1/2 z-10">
+            <SocialFoldersCorner variant="light" />
+          </div>
+
           <a
             href="/"
             onClick={(e) => {
@@ -384,6 +390,11 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
             <span>{t.adminPanel}</span>
           </button>
           </div>
+        </div>
+
+        {/* Social Channel Folders (Mobile Corner Row) */}
+        <div className="flex md:hidden justify-end pt-1.5">
+          <SocialFoldersCorner variant="light" />
         </div>
       </div>
 
