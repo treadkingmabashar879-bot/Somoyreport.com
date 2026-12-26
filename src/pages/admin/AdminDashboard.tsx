@@ -125,8 +125,19 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
 ];
 
 export function AdminDashboard({ onNavigatePublic }: { onNavigatePublic: (path: string) => void }) {
-  const { user, portalUser, authReady, isStaff, isAdmin, settings, signInWithGoogle, signOutUser } =
-    usePortal();
+  const {
+    user,
+    portalUser,
+    authReady,
+    signingIn,
+    authError,
+    isStaff,
+    isAdmin,
+    settings,
+    signInWithGoogle,
+    signInWithGoogleRedirect,
+    signOutUser,
+  } = usePortal();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
@@ -491,13 +502,39 @@ export function AdminDashboard({ onNavigatePublic }: { onNavigatePublic: (path: 
             Access is restricted to authorized editorial personnel (Super Admin, Editors, News Managers, Authors, and Reporters). Public admin registration is disabled.
           </p>
 
+          {authError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-800 space-y-2">
+              <p className="font-semibold leading-relaxed">{authError.message}</p>
+              {authError.isUnauthorizedDomain && (
+                <a
+                  href="https://console.firebase.google.com/project/gen-lang-client-0628912980/authentication/settings"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block font-semibold underline text-red-900"
+                >
+                  Open Firebase Console → Authorized Domains
+                </a>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
+            disabled={signingIn}
             onClick={() => signInWithGoogle()}
-            className="w-full py-2.5 px-4 text-sm font-semibold bg-[#0B1B36] text-white rounded hover:bg-slate-800 flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-4 text-sm font-semibold bg-[#0B1B36] text-white rounded hover:bg-slate-800 disabled:opacity-60 flex items-center justify-center gap-2"
           >
             <LogIn className="w-4 h-4" />
-            <span>Sign in with Google</span>
+            <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={signingIn}
+            onClick={() => signInWithGoogleRedirect()}
+            className="w-full py-2 px-4 text-xs font-medium border border-slate-300 text-slate-700 rounded hover:bg-slate-50 disabled:opacity-60"
+          >
+            পপআপ কাজ না করলে Redirect দিয়ে লগইন করুন
           </button>
 
           <button

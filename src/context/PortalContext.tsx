@@ -1,5 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import {
   collection,
   doc,
@@ -34,10 +41,20 @@ import type {
   UserRole,
 } from '../types/news';
 
+export interface AuthErrorState {
+  code: string;
+  message: string;
+  isUnauthorizedDomain: boolean;
+  hostname: string;
+}
+
 interface PortalContextValue {
   user: User | null;
   portalUser: PortalUser | null;
   authReady: boolean;
+  signingIn: boolean;
+  authError: AuthErrorState | null;
+  clearAuthError: () => void;
   isStaff: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
@@ -51,6 +68,7 @@ interface PortalContextValue {
   notifications: EditorialNotification[];
   dataLoading: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithGoogleRedirect: () => Promise<void>;
   signOutUser: () => Promise<void>;
   refreshPortalData: () => Promise<void>;
 }
@@ -61,6 +79,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [portalUser, setPortalUser] = useState<PortalUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<AuthErrorState | null>(null);
+  const signingInRef = useRef(false);
+
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
 
   const [lang, setLangState] = useState<LanguageCode>(() => {
     if (typeof window !== 'undefined') {
@@ -119,7 +144,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           setPortalUser(existingData);
         }
 
-        // Record login activity for staff
+        // Record login activity for staff (non-blocking)
         if (isBootstrapAdmin || existingData.role !== 'reader') {
           const logId = `login_${firebaseUser.uid}_${Date.now()}`;
           await setDoc(doc(db, 'activity_logs', logId), {
@@ -131,7 +156,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             targetId: firebaseUser.uid,
             details: 'Signed in via Google Authentication',
             createdAt: serverTimestamp(),
-          });
+          }).catch(() => {});
         }
         return;
       }
@@ -163,10 +188,43 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const formatAuthError = useCallback((error: unknown): AuthErrorState => {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || 'auth/unknown')
+        : 'auth/unknown';
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    const isUnauthorizedDomain = code === 'auth/unauthorized-domain';
+
+    let message = 'Google লগইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+    if (isUnauthorizedDomain) {
+      message = `এই ডোমেইনটি (${hostname}) Firebase Authentication-এ অনুমোদিত নয়। Firebase Console → Authentication → Settings → Authorized domains-এ "${hostname}" যোগ করুন।`;
+    } else if (code === 'auth/popup-blocked') {
+      message = 'ব্রাউজার পপআপ ব্লক করেছে। Redirect লগইন ব্যবহার করুন অথবা পপআপ অনুমতি দিন।';
+    } else if (code === 'auth/network-request-failed') {
+      message = 'ইন্টারনেট বা Firebase সার্ভারের সাথে সংযোগ পাওয়া যাচ্ছে না।';
+    } else if (error instanceof Error && error.message) {
+      message = error.message;
+    }
+
+    return { code, message, isUnauthorizedDomain, hostname };
+  }, []);
+
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (code && code !== 'auth/popup-closed-by-user') {
+        setAuthError(formatAuthError(err));
+      }
+    });
+
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
+        setAuthError(null);
         try {
           await syncUserProfile(firebaseUser);
         } catch (err) {
@@ -178,7 +236,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     });
     return unsub;
-  }, [syncUserProfile]);
+  }, [syncUserProfile, formatAuthError]);
 
   const refreshPortalData = useCallback(async () => {
     setDataLoading(true);
@@ -223,13 +281,52 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     refreshPortalData();
   }, [refreshPortalData]);
 
+  const signInWithGoogleRedirect = useCallback(async () => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (error) {
+      setAuthError(formatAuthError(error));
+      setSigningIn(false);
+      signingInRef.current = false;
+    }
+  }, [formatAuthError]);
+
   const signInWithGoogle = useCallback(async () => {
-    await signInWithPopup(auth, googleProvider);
-  }, []);
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(formatAuthError(redirectErr));
+        }
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setAuthError(formatAuthError(error));
+      }
+    } finally {
+      setSigningIn(false);
+      signingInRef.current = false;
+    }
+  }, [formatAuthError]);
 
   const signOutUser = useCallback(async () => {
     await signOut(auth);
     setPortalUser(null);
+    setAuthError(null);
   }, []);
 
   const role = portalUser?.role;
@@ -245,6 +342,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         user,
         portalUser,
         authReady,
+        signingIn,
+        authError,
+        clearAuthError,
         isStaff,
         isAdmin,
         isSuperAdmin,
@@ -258,6 +358,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         notifications,
         dataLoading,
         signInWithGoogle,
+        signInWithGoogleRedirect,
         signOutUser,
         refreshPortalData,
       }}

@@ -1326,6 +1326,7 @@ async function startServer() {
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
         res.sendFile(indexFile);
       } else {
         res.status(404).send('Build output not found.');

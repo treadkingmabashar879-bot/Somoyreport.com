@@ -47,7 +47,7 @@ interface ArticlePageProps {
 }
 
 export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
-  const { user, portalUser, isStaff, lang, settings, categories, signInWithGoogle } = usePortal();
+  const { user, portalUser, signingIn, authError, isStaff, lang, settings, categories, signInWithGoogle } = usePortal();
   const t = UI_COPY[lang];
 
   const [article, setArticle] = useState<Article | null>(null);
@@ -659,15 +659,19 @@ export function ArticlePage({ slug, onNavigate }: ArticlePageProps) {
                     </div>
                   </form>
                 ) : (
-                  <div className="mb-6 p-4 bg-slate-50 border border-slate-200 rounded flex items-center justify-between gap-4">
-                    <span className="text-sm text-slate-600">{t.commentSignInPrompt}</span>
-                    <button
-                      type="button"
-                      onClick={() => signInWithGoogle()}
-                      className="px-4 py-2 text-xs font-semibold bg-[#0B1B36] text-white rounded whitespace-nowrap"
-                    >
-                      {t.signIn}
-                    </button>
+                  <div className="mb-6 p-4 bg-slate-50 border border-slate-200 rounded space-y-2">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-sm text-slate-600">{t.commentSignInPrompt}</span>
+                      <button
+                        type="button"
+                        disabled={signingIn}
+                        onClick={() => signInWithGoogle()}
+                        className="px-4 py-2 text-xs font-semibold bg-[#0B1B36] text-white rounded whitespace-nowrap disabled:opacity-60"
+                      >
+                        {signingIn ? '...' : t.signIn}
+                      </button>
+                    </div>
+                    {authError && <p className="text-xs text-red-700 font-medium">{authError.message}</p>}
                   </div>
                 )}
 

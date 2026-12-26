@@ -40,12 +40,16 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
   const {
     user,
     portalUser,
+    signingIn,
+    authError,
+    clearAuthError,
     isStaff,
     lang,
     setLang,
     settings,
     categories,
     signInWithGoogle,
+    signInWithGoogleRedirect,
     signOutUser,
   } = usePortal();
 
@@ -257,16 +261,53 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
             ) : (
               <button
                 type="button"
+                disabled={signingIn}
                 onClick={() => signInWithGoogle()}
-                className="flex items-center gap-1 text-slate-200 hover:text-white font-medium whitespace-nowrap shrink-0"
+                className="flex items-center gap-1 text-slate-200 hover:text-white font-medium whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{t.signIn}</span>
+                <span>{signingIn ? '...' : t.signIn}</span>
               </button>
             )}
           </div>
         </div>
       </div>
+
+      {authError && (
+        <div className="bg-red-50 border-b border-red-200 text-red-900 text-xs">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{authError.message}</span>
+              {authError.isUnauthorizedDomain ? (
+                <a
+                  href="https://console.firebase.google.com/project/gen-lang-client-0628912980/authentication/settings"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline"
+                >
+                  Firebase Authorized Domains
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => signInWithGoogleRedirect()}
+                  className="font-semibold underline"
+                >
+                  Redirect দিয়ে চেষ্টা করুন
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={clearAuthError}
+              aria-label="Close alert"
+              className="p-0.5 hover:bg-red-100 rounded"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Header Banner Ad */}
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6">
